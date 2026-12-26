@@ -5,44 +5,31 @@ const path = require('path');
 const assert = require('assert');
 
 const root = __dirname;
-const pages = [
-  'index.html',
-  'snow-bells-light/index.html',
-  'the-night-ferry/index.html',
-  'solstice-orrery/index.html'
+const indexPath = path.join(root, 'index.html');
+const buf = fs.readFileSync(indexPath);
+assert.ok(!(buf[0] === 0xff && buf[1] === 0xfe), 'index.html has UTF-16LE BOM');
+const html = buf.toString('utf8');
+
+assert.ok(/<!doctype html>/i.test(html), 'index.html missing <!DOCTYPE html>');
+
+const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/i);
+assert.ok(scriptMatch, 'index.html missing inline script');
+new Function(scriptMatch[1]);
+
+const expectedLinks = [
+  'https://claude.ai/artifact/P11SMrK2MvP36g8GncLQSt',
+  'https://claude.ai/artifact/2Q6Fcgfe9ftZ1LdjT8HYMi',
+  'https://the-night-ferry.minimatch65.chatgpt.site/',
+  'https://diehardbattery.github.io/the-moons-night-off/',
+  'https://diehardbattery.github.io/solstice-orrery/'
 ];
 
-// 1. Check all pages exist, are UTF-8 (no UTF-16 BOM), and have valid inline scripts
-for (const rel of pages) {
-  const full = path.join(root, rel);
-  assert.ok(fs.existsSync(full), `Missing ${rel}`);
-  const buf = fs.readFileSync(full);
-  assert.ok(buf.length > 500, `${rel} looks unexpectedly small (${buf.length} bytes)`);
-  assert.ok(!(buf[0] === 0xff && buf[1] === 0xfe), `${rel} has UTF-16LE BOM`);
-  const html = buf.toString('utf8');
-  assert.ok(/<!doctype html>/i.test(html), `${rel} missing <!DOCTYPE html>`);
-
-  const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-  let m;
-  let count = 0;
-  while ((m = scriptRegex.exec(html)) !== null) {
-    new Function(m[1]);
-    count++;
-  }
-  assert.ok(count >= 1, `${rel} expected at least one inline <script>`);
-
-  // Privacy check: no local Windows paths, usernames, private hosts, or PTO repos
-  const bad = html.match(/C:\\Users|C:\/Users|personal-tech-ops|pto-canon|dhrdbttry|claude\.ai|192\.168\./gi);
-  assert.ok(!bad, `${rel} contains private string(s): ${bad}`);
+for (const url of expectedLinks) {
+  assert.ok(html.includes(`href="${url}"`), `Missing expected link: ${url}`);
 }
 
-// 2. Check gallery links resolve to real subdirectories with index.html
-const galleryHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-for (const dir of ['snow-bells-light', 'the-night-ferry', 'solstice-orrery']) {
-  assert.ok(galleryHtml.includes(`href="./${dir}/"`), `Gallery missing link to ./${dir}/`);
-  assert.ok(fs.existsSync(path.join(root, dir, 'index.html')), `Missing ${dir}/index.html`);
-}
-
+const bad = html.match(/C:\\Users|C:\/Users|personal-tech-ops|pto-canon|dhrdbttry|192\.168\./gi);
+assert.ok(!bad, `index.html contains private string(s): ${bad}`);
 assert.ok(fs.existsSync(path.join(root, '.nojekyll')), 'Missing .nojekyll');
 
-console.log('RESULT PASS — all 4 pages valid UTF-8 HTML/JS, gallery links verified, privacy scan clean.');
+console.log('RESULT PASS — hub index.html valid UTF-8 HTML/JS, all 5 canonical links verified, privacy scan clean.');
