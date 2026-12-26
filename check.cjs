@@ -19,6 +19,7 @@ new Function(scriptMatch[1]);
 const expectedLinks = [
   'https://claude.ai/artifact/P11SMrK2MvP36g8GncLQSt',
   'https://claude.ai/artifact/2Q6Fcgfe9ftZ1LdjT8HYMi',
+  'https://claude.ai/artifact/YboLrtTWS1CNhGegjFoyWc',
   'https://the-night-ferry.minimatch65.chatgpt.site/',
   'https://diehardbattery.github.io/the-moons-night-off/',
   'https://diehardbattery.github.io/solstice-orrery/'
@@ -32,4 +33,4 @@ const bad = html.match(/C:\\Users|C:\/Users|personal-tech-ops|pto-canon|dhrdbttr
 assert.ok(!bad, `index.html contains private string(s): ${bad}`);
 assert.ok(fs.existsSync(path.join(root, '.nojekyll')), 'Missing .nojekyll');
 
-console.log('RESULT PASS — hub index.html valid UTF-8 HTML/JS, all 5 canonical links verified, privacy scan clean.');
+console.log('RESULT PASS — hub index.html valid UTF-8 HTML/JS, all 6 canonical links verified, privacy scan clean.');
